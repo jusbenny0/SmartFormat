@@ -19,3 +19,11 @@ jobs:
         with:
           dotnet-version: '10.0.x'
       - run: dotnet test src/SmartFormat.Tests/SmartFormat.Tests.csproj -c Release -f ${{ matrix.tfm }} --logger "console;verbosity=normal"
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - run: dotnet build src/SmartFormat.Extensions.Time/SmartFormat.Extensions.Time.csproj -c Release
