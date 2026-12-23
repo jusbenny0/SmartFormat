@@ -153,7 +153,7 @@ public class TimeFormatter : IFormatter
         {
             // Skip the format for the TimeFormatter.
             // The parsed format must not be modified, because it may be used again.
-            var childFormat = format.Substring(format.Items[0].EndIndex - format.StartIndex);
+            using var childFormat = format.Substring(format.Items[0].EndIndex - format.StartIndex);
             // Try to invoke the child format - usually the ListFormatter
             // to format the list of time parts
             formattingInfo.FormatAsChild(childFormat, timeParts);
