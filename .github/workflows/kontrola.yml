@@ -21,26 +21,7 @@ jobs:
       - if: matrix.variant == 'using'
         run: sed -i 's/var childFormat = format.Substring/using var childFormat = format.Substring/' src/SmartFormat.Extensions.Time/TimeFormatter.cs
       - run: git diff HEAD | cat
-      - run: dotnet test src/SmartFormat.Tests/SmartFormat.Tests.csproj -c Release -f net10.0 --filter "FullyQualifiedName~ProbeTests" --logger "console;verbosity=detailed"
-      - if: matrix.variant != 'base'
-        run: |
-          rm src/SmartFormat.Tests/ProbeTests.cs
-          dotnet test src/SmartFormat.Tests/SmartFormat.Tests.csproj -c Release -f net10.0
-  tfm:
-    strategy:
-      fail-fast: false
-      matrix:
-        tfm: [netstandard2.0, netstandard2.1, net6.0, net8.0]
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-dotnet@v4
-        with: {dotnet-version: '10.0.x'}
-      - run: |
-          rm src/SmartFormat.Tests/ProbeTests.cs
-          dotnet sln src/SmartFormat.slnx remove src/Demo/Demo.csproj
-          dotnet sln src/SmartFormat.slnx remove src/Benchmarks/Benchmarks.csproj
-          dotnet sln src/SmartFormat.slnx remove src/SmartFormat.Tests/SmartFormat.Tests.csproj
-          dotnet build src/SmartFormat.slnx -c Release -f ${{ matrix.tfm }}
-          dotnet build src/SmartFormat.Tests/SmartFormat.Tests.csproj -f net10.0 -c Release -p:LibraryTfm=${{ matrix.tfm }} --verbosity quiet
-          dotnet test src/SmartFormat.Tests/SmartFormat.Tests.csproj -f net10.0 -c Release -p:LibraryTfm=${{ matrix.tfm }} --no-build
+      - run: dotnet test src/SmartFormat.Tests/SmartFormat.Tests.csproj -c Release -f net10.0 --filter "FullyQualifiedName~ProbeTests" 
+        env: {PROBE_OUT: /tmp/probe.txt}
+      - if: always()
+        run: cat /tmp/probe.txt

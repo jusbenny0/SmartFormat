@@ -13,6 +13,8 @@ namespace SmartFormat.Tests;
 [TestFixture, NonParallelizable]
 public class ProbeTests
 {
+    private static void Out(string s) => System.IO.File.AppendAllText(Environment.GetEnvironmentVariable("PROBE_OUT")!, s + "\n");
+
     private static SmartFormatter Get()
     {
         var s = Smart.CreateDefaultSmartFormat();
@@ -57,10 +59,10 @@ public class ProbeTests
             var s = Get();
             var fresh = Run(() => s.Format(c, f, b));
             using var p = s.Parser.ParseFormat(f);
-            Console.WriteLine($"PROBE1 {lang} {f} => {Run(() => s.Format(c, p, a))}");
+            Out($"PROBE1 {lang} {f} => {Run(() => s.Format(c, p, a))}");
             var second = Run(() => s.Format(c, p, b));
             var third = Run(() => s.Format(c, p, b));
-            Console.WriteLine($"PROBE2 {lang} {f} => {(second == fresh && third == fresh ? "SAME" : "DIFF")} fresh={fresh} 2nd={second} 3rd={third}");
+            Out($"PROBE2 {lang} {f} => {(second == fresh && third == fresh ? "SAME" : "DIFF")} fresh={fresh} 2nd={second} 3rd={third}");
         }
     }
 
@@ -73,11 +75,11 @@ public class ProbeTests
         {
             FormatPool.Instance.Pool.Clear(); LiteralTextPool.Instance.Pool.Clear();
             for (var i = 0; i < 100; i++) _ = s.Format(c, f, new TimeSpan(1, 1, 1, 1), 1);
-            Console.WriteLine($"PROBEPOOL parse-each {f} Format active={FormatPool.Instance.Pool.CountActive} Literal active={LiteralTextPool.Instance.Pool.CountActive}");
+            Out($"PROBEPOOL parse-each {f} Format active={FormatPool.Instance.Pool.CountActive} Literal active={LiteralTextPool.Instance.Pool.CountActive}");
             FormatPool.Instance.Pool.Clear(); LiteralTextPool.Instance.Pool.Clear();
             using (var p = s.Parser.ParseFormat(f))
                 for (var i = 0; i < 100; i++) _ = s.Format(c, p, new TimeSpan(1, 1, 1, 1), 1);
-            Console.WriteLine($"PROBEPOOL cached {f} Format active={FormatPool.Instance.Pool.CountActive} Literal active={LiteralTextPool.Instance.Pool.CountActive}");
+            Out($"PROBEPOOL cached {f} Format active={FormatPool.Instance.Pool.CountActive} Literal active={LiteralTextPool.Instance.Pool.CountActive}");
         }
     }
 
@@ -89,8 +91,8 @@ public class ProbeTests
         using var p = s.Parser.ParseFormat("{0:time:abbr {Count} parts}");
         var r = new string[20000];
         Parallel.For(0, r.Length, i => r[i] = Run(() => s.Format(c, p, new TimeSpan(1, 1, 1, 1))));
-        Console.WriteLine("PROBETHREAD cached " + string.Join(" ; ", r.GroupBy(x => x).OrderByDescending(g => g.Count()).Take(4).Select(g => g.Key + " x" + g.Count())));
+        Out("PROBETHREAD cached " + string.Join(" ; ", r.GroupBy(x => x).OrderByDescending(g => g.Count()).Take(4).Select(g => g.Key + " x" + g.Count())));
         Parallel.For(0, r.Length, i => r[i] = Run(() => s.Format(c, "{0:time:abbr {:list:|, | and }}", new TimeSpan(1, 1, 1, 1))));
-        Console.WriteLine("PROBETHREAD parse-each " + string.Join(" ; ", r.GroupBy(x => x).OrderByDescending(g => g.Count()).Take(4).Select(g => g.Key + " x" + g.Count())));
+        Out("PROBETHREAD parse-each " + string.Join(" ; ", r.GroupBy(x => x).OrderByDescending(g => g.Count()).Take(4).Select(g => g.Key + " x" + g.Count())));
     }
 }
