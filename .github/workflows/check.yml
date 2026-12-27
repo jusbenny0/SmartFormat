@@ -17,7 +17,19 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: '10.0.x'
-      - run: dotnet test src/SmartFormat.Tests/SmartFormat.Tests.csproj -c Release -f net10.0 -p:LibraryTfm=${{ matrix.tfm }} --logger "console;verbosity=normal"
+      - name: Build libraries (${{ matrix.tfm }})
+        run: |
+          dotnet sln ./src/SmartFormat.slnx remove ./src/Demo/Demo.csproj
+          dotnet sln ./src/SmartFormat.slnx remove ./src/Benchmarks/Benchmarks.csproj
+          dotnet sln ./src/SmartFormat.slnx remove ./src/SmartFormat.Tests/SmartFormat.Tests.csproj
+          dotnet restore ./src/SmartFormat.slnx --verbosity minimal
+          dotnet build ./src/SmartFormat.slnx --configuration Release --framework ${{ matrix.tfm }} --no-restore --verbosity quiet
+
+      - name: Run unit tests (net10.0 against ${{ matrix.tfm }})
+        run: |
+          dotnet restore ./src/SmartFormat.Tests/SmartFormat.Tests.csproj -p:LibraryTfm=${{ matrix.tfm }} --verbosity minimal
+          dotnet build ./src/SmartFormat.Tests/SmartFormat.Tests.csproj --framework net10.0 --configuration Release -p:LibraryTfm=${{ matrix.tfm }} --no-restore --verbosity quiet
+          dotnet test ./src/SmartFormat.Tests/SmartFormat.Tests.csproj --framework net10.0 --configuration Release -p:LibraryTfm=${{ matrix.tfm }} --no-build --verbosity normal
   net462:
     runs-on: windows-latest
     steps:
